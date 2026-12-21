@@ -268,7 +268,7 @@ async function oneAttempt(browser, a) {
   const browser = await puppeteer.launch({
     executablePath: CHROME,
     headless: HEADFUL ? false : 'new',
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-blink-features=AutomationControlled', '--window-size=1366,900', '--lang=en-US'].concat(process.env.DISABLE_GPU === '1' ? ['--disable-gpu'] : []),
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-blink-features=AutomationControlled', '--window-size=1366,900', '--lang=en-US'].concat(process.env.DISABLE_GPU === '1' ? ['--disable-gpu'] : []).concat((process.env.EXTRA_FLAGS || '').split(' ').filter(Boolean)),
   });
   log('BROWSER ' + await browser.version());
   try {
