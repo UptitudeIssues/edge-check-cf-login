@@ -52,11 +52,18 @@ async function snap(page) {
     }
     await sleep(4000);
     await page.evaluate(() => { const b = document.querySelector('#onetrust-accept-btn-handler'); if (b) b.click(); const sdk = document.querySelector('#onetrust-consent-sdk'); if (sdk) sdk.remove(); }).catch(() => {});
-    // wait until the form is present (challenge cleared)
+    // wait until the form is present (challenge cleared); reload if the edge interstitial sticks
+    const formReady = () => page.evaluate(() => !!(document.querySelector('input[type=email],input[name=email],#email') && document.body && !/Performing security verification/.test(document.body.innerText))).catch(() => false);
     let form = false;
-    for (let i = 0; i < 25 && !form; i++) {
-      await sleep(1000);
-      form = await page.evaluate(() => !!(document.querySelector('input[type=email],input[name=email],#email') && document.body && !/Performing security verification/.test(document.body.innerText))).catch(() => false);
+    for (let i = 0; i < 14 && !form; i++) { await sleep(1000); form = await formReady(); }
+    for (let r = 0; r < 2 && !form; r++) {
+      log('CHALLENGE_STUCK reload ' + tag + ' #' + (r + 1));
+      try {
+        await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+        await sleep(3500);
+        await page.evaluate(() => { const b = document.querySelector('#onetrust-accept-btn-handler'); if (b) b.click(); const sdk = document.querySelector('#onetrust-consent-sdk'); if (sdk) sdk.remove(); }).catch(() => {});
+        for (let i = 0; i < 22 && !form; i++) { await sleep(1000); form = await formReady(); }
+      } catch (e) { log('RELOAD_CH_ERR ' + String(e.message).slice(0, 120)); }
     }
     const s0 = await snap(page);
     log('SNAP0 ' + tag + ' ' + JSON.stringify(s0).slice(0, 1800));
