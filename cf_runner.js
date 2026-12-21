@@ -143,7 +143,7 @@ async function oneAttempt(browser, a) {
   // wait for turnstile token in hidden input cf_challenge_response (also check security_token changes)
   let tok = '';
   let tsInfo = '';
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < 32; i++) {
     await sleep(1000);
     const st = await page.evaluate(() => {
       const e = document.querySelector('input[name=cf_challenge_response]');
@@ -154,7 +154,7 @@ async function oneAttempt(browser, a) {
     }).catch(() => ({ tok: '', sec: '', err: '' }));
     tok = st.tok; tsInfo = JSON.stringify(st);
     if (tok) break;
-    if (i === 44) log('TS_TIMEOUT ' + tsInfo);
+    if (i === 31) log('TS_TIMEOUT ' + tsInfo);
   }
   log('TS ' + tag + ' toklen=' + tok.length + ' ' + tsInfo);
   if (!tok) {
