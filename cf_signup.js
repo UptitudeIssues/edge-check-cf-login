@@ -98,7 +98,12 @@ async function snap(page) {
     let tok = '';
     for (let i = 0; i < 30; i++) {
       await sleep(1000);
-      tok = await page.evaluate(() => { const e = document.querySelector('input[name=cf_challenge_response]'); return e ? e.value : ''; }).catch(() => '');
+      tok = await page.evaluate(() => { const e = document.querySelector('input[name=cf_challenge_response]') || document.querySelector('input[name="cf-turnstile-response"]') || document.querySelector('textarea[name="cf-turnstile-response"]'); return e ? e.value : ''; }).catch(() => '');
+      if (!tok && i === 10) {
+        const box = await page.evaluate(() => { const f = [...document.querySelectorAll('iframe')].find((x) => /challenges\.cloudflare\.com/.test(x.src || '') && x.offsetWidth); if (!f) return null; const r = f.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }).catch(() => null);
+        if (box) { await page.mouse.click(box.x + Math.min(30, box.w / 2), box.y + box.h / 2).catch(() => {}); log('CLICK_TS ' + tag + ' ' + JSON.stringify(box)); }
+        else log('NO_TS_IFRAME ' + tag);
+      }
       if (tok) break;
     }
     log('TS ' + tag + ' toklen=' + tok.length);
@@ -120,11 +125,23 @@ async function snap(page) {
         await page.evaluate(() => { [...document.querySelectorAll('input[type=checkbox]')].filter((x) => x.offsetWidth).forEach((x) => { if (!x.checked) x.click(); }); }).catch(() => {});
         for (let i = 0; i < 30; i++) {
           await sleep(1000);
-          tok = await page.evaluate(() => { const e = document.querySelector('input[name=cf_challenge_response]'); return e ? e.value : ''; }).catch(() => '');
+          tok = await page.evaluate(() => { const e = document.querySelector('input[name=cf_challenge_response]') || document.querySelector('input[name="cf-turnstile-response"]'); return e ? e.value : ''; }).catch(() => '');
+          if (!tok && i === 8) {
+            const box = await page.evaluate(() => { const f = [...document.querySelectorAll('iframe')].find((x) => /challenges\.cloudflare\.com/.test(x.src || '') && x.offsetWidth); if (!f) return null; const r = f.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }).catch(() => null);
+            if (box) { await page.mouse.click(box.x + Math.min(30, box.w / 2), box.y + box.h / 2).catch(() => {}); log('CLICK_TS2 ' + tag); }
+          }
           if (tok) break;
         }
         log('TS2 ' + tag + ' toklen=' + tok.length);
       } catch (e) { log('RELOAD_ERR ' + String(e.message).slice(0, 160)); }
+    }
+    if (it.typeOnly) {
+      await sleep(5000);
+      const sT = await snap(page);
+      log('TYPEONLY_TEXT ' + tag + ' ' + JSON.stringify((sT.text || '').replace(/\n+/g, ' | ').slice(0, 900)));
+      for (const x of resp.slice(-8)) log('API_T ' + tag + ' ' + x.s + ' ' + x.u + ' :: ' + x.b.slice(0, 500));
+      try { await ctx.close(); } catch (e) {}
+      continue;
     }
     const n0 = resp.length;
     const clicked = await page.evaluate(() => {
